@@ -1,6 +1,6 @@
 # Conductor-Orca architecture
 
-This repository turns the conductor playbook into small deterministic gates around Orca and omp. Models may propose work and evidence; versioned contracts and exit codes decide whether the work is dispatchable or acceptable. The toolkit reads the live policy, omp config, conductor state, Orca worker state and quota reports, but it never edits those sources of truth.
+This repository turns the conductor playbook (your own `playbook.md` in the policy directory) into small deterministic gates around Orca and omp. Models may propose work and evidence; versioned contracts and exit codes decide whether the work is dispatchable or acceptable. The gates read the live policy, omp config, conductor state, Orca worker state and quota reports, and never edit those sources of truth. The one command that writes policy is `new-profile --apply` (without `--apply` it only prints), to be run with the owner's intent.
 
 ## Layers
 
@@ -37,7 +37,7 @@ Every record carries `schema_version`. Contract readers reject versions they do 
 2. the hard rule that MiniMax serves only `chore`;
 3. independence from the required, recognized actual implementer model in `--against` by model vendor, not access provider;
 4. non-expired conductor provider blocks;
-5. total and per-provider capacity across live Orca workers plus conductor runs;
+5. total and per-provider capacity across live Orca workers plus conductor runs (`pick` exits 3 when the total cap is reached, or when no candidate is left and at least one was skipped for its provider's per-provider cap; a capped provider is only skipped while another candidate is selectable);
 6. positive quota evidence, ranked by remaining fraction and then sooner reset.
 
 The vendor mapping is deliberately separate from the access provider. Claude models are Anthropic, GPT models are OpenAI (including `devin/gpt-6-2-sol`), Grok is xAI, SWE models are Cognition, and MiniMax is MiniMax. Unknown model families remain isolated under an `unknown:<provider>` vendor until policy adds an explicit mapping.

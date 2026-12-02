@@ -1,18 +1,31 @@
 # conductor-orca
 
-A small set of command-line gates that sit around AI coding workers started through Orca (the multi-agent workspace). The walk-through uses OMP, one agent Orca can start, as its example. `alias-guard` and `report-check` work on Git and JSON whichever agent ran; `policy-check` and `pick` read OMP's model-role config and quota. A person or a bot (the *conductor*) runs these commands before handing a task to a worker and again when the worker says it is done. Each command answers "may this proceed?" with an exit code you can script against. Models propose work and evidence; exit codes decide.
+Command-line gates for AI coding workers started through Orca (the multi-agent workspace). You run them before handing a task to a worker and again when the worker says it is done. Each one answers "may this proceed?" with an exit code you can script against. Models propose work and evidence; exit codes decide.
 
-> **Installing the toolkit into a project?** Start with the install guide, [`docs/install.md`](docs/install.md) (full recipe), and [`AGENTS.md`](AGENTS.md) (the short entry point for agents). The installer is `bin/conductor-install`; its `plan` step writes nothing. **The toolkit must be its own Git clone** (`git clone` into its own directory). A downloaded source archive (zip or tarball) extracted on its own has no Git metadata, so the installer exits 3 before writing anything. Do not extract an archive inside another Git work tree either: the installer does not detect that and would record the outer repository's commit. The [offline quickstart](#offline-quickstart) below is a **rehearsal, not an installation**: it runs the gates on fixtures and leaves nothing behind in any project.
+**Who it helps.** Operators, and the bots they run, who use several AI coding workers across separate profiles (for example personal and company work) and need hard boundaries between them: which Git identity a worktree may use, which model may take a role, and what counts as evidence that a task is done.
 
-## Get the toolkit
+**What you can do.**
+
+| Command | Answers | Reads |
+|---|---|---|
+| `policy-check` | Is my provider, role and identity policy consistent? | policy directory, omp config |
+| `pick` | Which model selector may take this role right now? | policy, omp config, and live state from `conductor.py`, `orca` and `omp` |
+| `alias-guard` | Does this worktree use only its profile's Git identity? | `aliases.json`, Git |
+| `report-check` | Does the worker's report prove every criterion, inside the files in scope? | report JSON, task spec, optionally a Git worktree |
+
+Optional on top of the gates: a provenance-stamped ledger (`ledger-append`), metadata-only spans in a local Phoenix, and advisory Jev and nano-brain helpers. Nothing here merges, pushes or starts a worker for you. The walk-through uses OMP, one agent Orca can start, as its example: `alias-guard` and `report-check` work on Git and JSON whichever agent ran, while `policy-check` and `pick` read OMP's model-role config and quota.
+
+**Setup for live use.** The offline rehearsal needs only Python 3.8+, Git and PyYAML. Live routing also needs components that are not in this repository and that it never installs: your own policy directory, an omp config with `modelRoles`, `conductor.py`, and the Orca and omp CLIs signed in through their own login systems. Jev, nano-brain, and Docker with Phoenix are optional. Details: [Optional components](#optional-components-and-what-each-one-gives-you).
+
+**Next step.** Clone the pinned release:
 
 ```sh
-git clone https://github.com/hoainho/conductor-orca-toolkit.git
-cd conductor-orca-toolkit
+git clone https://github.com/hoainho/conductor-orca-toolkit.git &&
+cd conductor-orca-toolkit &&
 git checkout v0.1.0
 ```
 
-`v0.1.0` is the first release tag; `git describe --tags --exact-match` prints it when the checkout is on the release. Use a clone, not a downloaded archive (see the note above). The core smoke test, the [offline quickstart](#offline-quickstart), needs only Python 3, Git and PyYAML: no paid service, account, key or network. Orca, omp, `conductor.py`, nano-brain, Jev and Docker with Phoenix are optional and are not needed for it.
+Then paste the block under [Offline quickstart](#offline-quickstart): a rehearsal on fixtures that takes a few seconds, needs no account and writes only to a temporary directory. To put the gates into a project instead, follow [Install into an existing project](#install-into-an-existing-project) ([`docs/install.md`](docs/install.md) has the full recipe; agents start at [`AGENTS.md`](AGENTS.md)).
 
 ## What this repo does, and does not do
 
@@ -38,22 +51,34 @@ git checkout v0.1.0
 
 This table is a summary; each command's section in the [tool reference](#tool-reference) has the details. The installer, `bin/conductor-install`, is not in this table: its complete list of writes is in [`docs/install.md`](docs/install.md#owned-writes-and-side-effects-complete-list). The offline quickstart and the replayable steps in the worked example run only the gates against fixtures, with all writes confined to a temporary directory. The commands in the table, and `pick` against live state, act on your real files and services.
 
-**Who it is for:** operators (or their bots) who run several AI workers across separate profiles, for example personal and company work, and need hard boundaries between them.
+**Where to go next.** Read [the architecture picture](#architecture) and then the [worked example](#worked-example-from-request-to-accepted-change). Before real use, read [Real use: credentials stay in your login system](#real-use-credentials-stay-in-your-login-system) and [Best practices](#best-practices). For the data contracts, see [`docs/architecture.md`](docs/architecture.md) and [`schemas/`](schemas/).
 
-**Where to start:**
+## Get the toolkit
 
-1. To install the toolkit into a project, follow [`docs/install.md`](docs/install.md) (and [`AGENTS.md`](AGENTS.md) if you are an agent), from the toolkit's own Git clone. To try the gates first without installing anything, run the [offline quickstart](#offline-quickstart): a rehearsal that takes a few seconds and needs no account.
-2. Read [the architecture picture](#architecture) and then the [worked example](#worked-example-from-request-to-accepted-change).
-3. Before real use, read [Real use: credentials stay in your login system](#real-use-credentials-stay-in-your-login-system) and [Best practices](#best-practices).
-4. For the data contracts, see [`docs/architecture.md`](docs/architecture.md) and [`schemas/`](schemas/).
+Clone as shown at the top of this page; `git checkout v0.1.0` pins the first release tag, and Git reports a detached HEAD, which is expected. Confirm the pin:
+
+```sh
+git describe --tags --exact-match   # prints v0.1.0 when the checkout is on the release
+```
+
+| Need | Used for | Check |
+|---|---|---|
+| Python 3.8 or newer | every command (the installer refuses older versions) | `python3 --version` |
+| PyYAML | reading the omp config and task specs | `python3 -c 'import yaml'`; if it fails, `pip install pyyaml` (the toolkit installs no package itself) |
+| Git | the installer, `alias-guard`, `report-check --worktree`, `ledger-append`, the quickstart | `git --version`; the quickstart blocks need Git 2.32 or newer (see [Offline quickstart](#offline-quickstart)) |
+| bash, zsh or dash | pasting the quickstart blocks | any one of them |
+
+**Use a clone, never an archive.** A GitHub source archive (zip or tarball) extracted on its own has no Git metadata, so the installer exits 3 before writing anything and the quickstart's last step (`ledger-append`, which reads a commit from Git) fails. An archive extracted inside another Git work tree is not detected: the installer accepts it and records that outer repository's commit, which says nothing about the toolkit.
+
+No account, key or network is needed to rehearse. Orca, omp, `conductor.py`, nano-brain, Jev and Docker with Phoenix are optional and are not needed for the offline quickstart.
 
 ## Offline quickstart
 
-**This is a rehearsal, not an installation.** It does not install the toolkit into a project and it writes no wrappers, links or hooks, and it does not touch your policy. To install, follow [`docs/install.md`](docs/install.md). Both want a clone of the toolkit: for a standalone archive the installer exits 3, and the last step below (`ledger-append`) reads a commit from Git, so the block fails (exit 1) when there is no Git repository above the toolkit directory.
+**This is a rehearsal, not an installation.** It writes no wrappers, links or hooks and does not touch your policy. To install, follow [Install into an existing project](#install-into-an-existing-project). It needs a clone of the toolkit ([Get the toolkit](#get-the-toolkit)): the last step below (`ledger-append`) reads a commit from Git, so the block fails (exit 1) when there is no Git repository above the toolkit directory.
 
 **Run from:** the root of your clone of this repository.
 
-**Prerequisites:** Python 3.8 or newer and Git 2.32 or newer (tested with Python 3.8.20 and 3.12, Git 2.39; Git 2.30.2 fails the examples at the first commit because it ignores `GIT_CONFIG_GLOBAL`), the toolkit obtained by `git clone` (not a downloaded archive), PyYAML (`pip install pyyaml`), and bash, zsh or dash. No account, key, network, Orca, omp or Docker is needed.
+**Prerequisites:** Python 3.8 or newer and Git 2.32 or newer (tested with Python 3.8.20 and 3.12, Git 2.39; Git 2.30.2 fails the examples at the first commit because it ignores `GIT_CONFIG_GLOBAL`), PyYAML (`pip install pyyaml`), a clone of the toolkit, and bash, zsh or dash. No account, key, network, Orca, omp or Docker is needed.
 
 **Input:** only the files under [`tests/fixtures/`](tests/fixtures/). The "tools" it talks to are the stand-ins `tests/fixtures/bin/fake-conductor`, `fake-orca` and `fake-omp`, which print fixed JSON. No model is called and no worker is dispatched.
 
@@ -117,7 +142,7 @@ ok   exit 0  ledger line appended (temp file)
 PASS: every check behaved as expected
 ```
 
-The full unit-test suite (two to three minutes in the check runs for this snapshot; Git is real but runs in scratch repositories, everything else is faked; one Docker-only test is skipped unless `O1_DOCKER_TESTS=1`):
+The full unit-test suite (195 tests: 194 pass and one Docker-only test is skipped unless `O1_DOCKER_TESTS=1`; about a minute on an Apple-silicon Mac with Python 3.12; Git is real but runs in scratch repositories, everything else is faked):
 
 ```sh
 python3 -I -m unittest discover -s tests -t .
@@ -131,11 +156,83 @@ python3 -I -m unittest discover -s tests -t .
 | `pick`: `omp modelRoles has no selector for role X` (exit 2); `policy-check`: `role_unmapped` | The omp config has no route for that role | Add `modelRoles.<role>` to the omp config (`OMP_CONFIG`) and re-run `policy-check` |
 | `pick`: `omp usage failed` or `conductor status failed` (exit 2) | No quota or identity data: omp or `conductor.py` is not installed, not signed in, or failing | Sign in inside that tool itself (never paste a key here). To stay offline, point `OMP`, `CONDUCTOR`, `ORCA` at the `fake-*` stand-ins as above |
 | `pick`: `unknown profile` (exit 2) | No `profiles/<name>.json` | `bin/new-profile <name> --bot NAME --root DIR` (dry run by default), then have the policy owner assign providers and identity |
-| `pick` exits 3 | The total worker cap is reached, or every policy-eligible provider is at its per-provider cap (`limits`). One provider at its cap is only skipped: `pick` selects another eligible provider and exits 0 | Wait for a worker to finish, or raise `limits` in policy |
+| `pick` exits 3 | The total worker cap is reached, or no selector is left and at least one candidate was skipped because its provider is at the per-provider cap (`limits`; the other candidates may have been refused for other reasons, such as a block or exhausted quota). One provider at its cap is only skipped while another candidate is selectable: `pick` selects that one and exits 0 | Wait for a worker to finish, or raise `limits` in policy |
+| `ledger-append` exits 2 with `cannot resolve policy git commit` or `playbook heading has no version` | The policy directory is not inside a Git repository, or its `playbook.md` has no version such as `(v1)` on the first line | Use a policy directory under Git with a versioned `playbook.md`; the fixtures work when the toolkit is a clone |
 | `pick`: `no allowed selector` (exit 2) | Every candidate is outside the profile, blocked, quota-exhausted or the same vendor as `--against` | Read the per-candidate reasons in the message and fix the cause in policy or conductor state |
 | `alias-guard`: `cannot determine default branch` (exit 3) | The scratch repo has no `main` branch or commit | Create the first commit on `main`, as the block does |
 | `alias-guard` exits 2 | Remote or email does not belong to the profile | Fix the remote or email named in the message (it also names the profile that owns a foreign alias). Do not change Git config to get around it |
 | Python reports PyYAML is required | PyYAML is not installed | `pip install pyyaml` |
+
+## Install into an existing project
+
+`bin/conductor-install` puts fixed-text wrappers for seven gates into `<project>/.conductor-orca/`, so the project can call them without knowing where the toolkit lives. Everything it writes is inside that directory (and, only with `--with-omp-rules`, `<project>/.omp/rules/`). It writes nothing to HOME, global omp or Git config, hooks or PATH, and needs no account or network. The complete list of writes, the trust model and the refusals are in [`docs/install.md`](docs/install.md#owned-writes-and-side-effects-complete-list).
+
+**You need:** the pinned clone from [Get the toolkit](#get-the-toolkit); a project that is the top level of an existing Git work tree (not your home directory, not inside the toolkit); a policy directory (`providers.json`, `aliases.json`) and an omp config with a `modelRoles` object. To try the installer first, use the fixtures below: they are stand-ins for a rehearsal, not a policy for real work.
+
+**Run from** the toolkit clone. Keep every double quote: paths may contain spaces. The block runs in a subshell, so it leaves nothing behind in your terminal. If `plan`, `install` or `verify` fails, it stops at that command, prints the exit code, and the installed gate on the last line never runs.
+
+```sh
+(
+TK="$PWD"                                  # the toolkit clone
+P="/path/to/your/project"                  # top level of an existing Git work tree
+# Rehearsal inputs. For real use, point both at your own policy directory and omp config.
+export POLICY_DIR="$TK/tests/fixtures/policy" OMP_CONFIG="$TK/tests/fixtures/omp.yml"
+
+"$TK/bin/conductor-install" plan    --target "$P" &&   # dry run: lists every write, changes nothing
+"$TK/bin/conductor-install" install --target "$P" &&   # exit 0, "verdict": "installed"
+"$TK/bin/conductor-install" verify  --target "$P" &&   # exit 0, "verdict": "pass"
+"$P/.conductor-orca/bin/policy-check" --json ||        # the installed gate: exit 0, "verdict": "pass"
+{ rc=$?; echo "STOPPED (exit $rc): the last command above failed, and nothing after it ran. See docs/install.md#retry-and-rollback" >&2; exit "$rc"; }
+)
+```
+
+**Success** is the exit code and the `verdict` in the JSON each command prints on stdout. A second `install` with the same inputs on an intact install reports `"verdict": "unchanged"` and writes nothing. Exit codes 2 (refused), 3 (missing prerequisite), 4 (partial uninstall) and 5 (interrupted install) are listed in [`docs/install.md`](docs/install.md#recipe).
+
+**What `verify` proves, and what it does not.** It checks that every installed file is intact and runs the installed gates on bundled fixture data. That is not evidence that routing works: `pick` also needs a real `conductor.py`, `orca` and `omp`, and a plain `verify` reports `routing.ready: false`. Check those with `verify --target "$P" --require-routing --profile <profile>`, and read `routing.mode` and `routing.ready` in the result: only `real` (or `attested-override`) with `ready: true` means routing is usable here, and `rehearsal` means a fixture or an unvouched override was used. `conductor-install detect --probe` reports a level per component, from `available` to `usable`; only Orca can reach `proven` ([levels](docs/install.md#detecting-orca-and-validating-the-integration)).
+
+**State files.** Installed gates that append (`ledger-append`, `jev-ask`, `context-pack`) write under `<project>/.conductor-orca/state/`, created on the first real write. Add it to your ignore list if you do not want ledger lines committed. `ledger-span` has no wrapper; pass an installed ledger to it with `--ledger "$P/.conductor-orca/state/orca-ledger.jsonl"`.
+
+**Options and later changes.** `--with-omp-rules` also links the six omp TTSR rules into `<project>/.omp/rules/`; they stay inert until omp's `judge` role resolves to Jev ([`rules/ttsr/*.md`](#rulesttsrmd-omp-ttsr-question-rules)). To switch from the fixtures to your own policy, `uninstall` and `install` again with the real inputs. If an install is interrupted or `verify` fails, run `uninstall`, then `install`. To move or replace the toolkit clone, run `uninstall` from the original location first ([retry and rollback](docs/install.md#retry-and-rollback)).
+
+```sh
+(
+TK="$PWD"                                  # the toolkit clone, as above
+P="/path/to/your/project"                  # the same project as above
+"$TK/bin/conductor-install" uninstall --target "$P" ||   # removes only what the installer wrote; your files, state/ and the shared .omp/ directories stay
+{ rc=$?; echo "STOPPED (exit $rc): uninstall did not finish; read kept[].reason in the output above, see docs/install.md#retry-and-rollback" >&2; exit "$rc"; }
+)
+```
+
+## Optional components and what each one gives you
+
+These components are not part of this repository's code. The toolkit neither installs nor starts them (it only ships the compose file for the optional Phoenix stack) and never reads a key from any of them.
+
+| Component | Comes from | Used by | Without it |
+|---|---|---|---|
+| Policy directory: `providers.json`, `aliases.json`, optional `profiles/<name>.json`, `playbook.md` | you (`POLICY_DIR`; fixtures in `tests/fixtures/policy`) | `policy-check`, `pick`, `alias-guard`, the installer; `ledger-append` also needs the directory to be inside a Git repository and a `playbook.md` whose first line carries a version such as `(v1)` | no live use; rehearse with the fixtures |
+| omp config with `modelRoles` | you (`OMP_CONFIG`) | `policy-check`, `pick`, `ledger-append`, the installer | `pick` and `policy-check` refuse a role with no route |
+| `conductor.py` | a separate program, not included; `CONDUCTOR` points at it. Interface: `status --json` and `judge` | `pick` (blocks and running work), `jev-ask`, `context-pack` | `pick` exits 2 (`conductor status failed`) |
+| Orca CLI | the Orca app | `pick` (running workers); you, to start workers | `pick` exits 2 |
+| omp | the OMP agent | `pick` (`omp usage --json`); model roles; TTSR rules | `pick` exits 2 |
+| Jev | a hosted judge model reached through `conductor.py judge` | `jev-ask`, `context-pack` scoring, TTSR rule questions | none of the gates changes; the answers are advice |
+| nano-brain | a local HTTP memory service (default `http://localhost:3101/api/v1`) | `context-pack` | the pack says the workspace is unavailable and exits 0 |
+| Docker, OpenTelemetry Collector, Phoenix | `ops/observability/` (two pinned images, pulled on first start) | viewing spans sent by `ledger-span` and `jev-ask` | nothing else changes; a failed send is logged and never fails a tool |
+
+**Terms.** A *profile* is one boundary (for example `personal`) with its own allowed providers, Git identity and workspace root. A *role* (`implement`, `review`, `verify`, `chore` in the fixtures) is a kind of work that omp's `modelRoles` map to a model *selector* such as `provider/model:effort`. The *playbook* is your own `playbook.md` in the policy directory; the toolkit uses only its first-line version, to stamp ledger lines. The *ledger* is a local JSON-lines file of task outcomes. *TTSR rules* are omp rules that warn a worker early; they advise and never gate.
+
+**What the offline fixtures are.** [`tests/fixtures/`](tests/fixtures/) holds a sample policy, omp config, task spec, worker report and ledger record, plus three stand-in programs, `fake-conductor`, `fake-orca` and `fake-omp`, that print fixed JSON whatever arguments they get (no running workers, one fixed quota report). They show that the gates make the documented decision on synthetic data. They say nothing about your live quota, policy or workers, and a result obtained with them is a rehearsal: label it so (the installer does, as `routing.mode: rehearsal`).
+
+**What you can observe, and what it does not mean.**
+
+| Signal | Where | Means | Does not mean |
+|---|---|---|---|
+| Exit code and JSON verdict | every gate | the gate allowed or refused (0 pass, 2 refused, 3 missing input or capacity; see each command) | acceptance: a person or bot decides |
+| `verify` pass | installer | installed files are intact and the gates run on fixture data | routing works |
+| `detect` level | installer | `available` < `configured` < `usable` < `proven` per component; `omp_adapter` and `phoenix` stop at `usable`; a fake `orca`, `omp` or `conductor.py` never reads as `usable` | `proven` is only "Orca recorded a succeeded worker in this worktree" |
+| Ledger line | `ledger-append` | the outcome as the conductor recorded it, stamped with policy commit, playbook version and model-role hash | the change is good |
+| Phoenix span | `ledger-span` | one span per ledger record, metadata only, in project `conductor-<profile>` | delivery: read `exported`; an absent attribute is not zero |
+
+**Platforms and evidence.** Exercised on macOS (the full unit suite and the installer lifecycle) and on Linux arm64 (a focused subset of the tests and the installer lifecycle). Not tested: Windows and other platforms; the wrappers need a POSIX `sh` and `python3` on PATH. The installer's tests use fixtures, mocks and disposable directories; no live Orca, omp, Phoenix, Jev or provider was exercised through it. Checks the author ran against live tools (Phoenix ingestion, omp rule discovery, Jev question schemas) are described in the [tool reference](#tool-reference) and in [`docs/observability.md`](docs/observability.md); the test suite does not repeat them, and the Docker-only collector probe is skipped by default. No CI results are published with this release; run the suite yourself.
 
 ## Architecture
 
@@ -181,10 +278,8 @@ How to read it: one narrow column so it fits small screens. Numbers 1-6 are the 
 
 | Topic | Behaviour |
 |---|---|
-| `limits.max_workers_total`, `limits.max_workers_per_provider` | `0` means no count cap for that limit (it does not mean "no workers"), a positive integer is a cap (`pick` exits 3 when the total cap is reached, or when every policy-eligible provider is at its per-provider cap; a single provider at its own cap is skipped and `pick` selects another, exit 0), and a negative, non-integer or boolean value is refused (`pick` and `policy-check` both exit 2). The providers schema accepts `0` and requires both keys |
-| `conductor.py` | An external program that this repository does not include. `pick` runs `conductor.py status --json` and `bin/jev-ask` runs `conductor.py judge`; set `CONDUCTOR` to an implementation of that interface. Offline trials use the stand-in `tests/fixtures/bin/fake-conductor` |
-| nano-brain, Jev | Optional advisory services used only by `bin/context-pack` and `bin/jev-ask`. Neither is included; the gates do not need them |
-
+| `limits.max_workers_total`, `limits.max_workers_per_provider` | `0` means no count cap for that limit (it does not mean "no workers"), a positive integer is a cap, and a negative, non-integer or boolean value is refused (`pick` and `policy-check` both exit 2). `pick` exits 3 when the total cap is reached, or when no selector is left and at least one candidate was skipped for its provider's per-provider cap; a single provider at its own cap is skipped while another candidate is selectable (exit 0). The providers schema accepts `0` and requires both keys |
+| External programs | `conductor.py`, Orca, omp, Jev and nano-brain are not included in this repository; which command needs which is in [Optional components](#optional-components-and-what-each-one-gives-you). Set `CONDUCTOR` to an implementation of the `conductor.py` interface (`status --json` for `pick`, `judge` for `bin/jev-ask`). Offline trials use the stand-ins in `tests/fixtures/bin/` |
 
 ## Worked example: from request to accepted change
 
@@ -255,7 +350,7 @@ rules:
   - selected anthropic with remaining=0.800 reset=2000.0; running=0/4, provider=0/2
   ```
 
-  The primary route in the fixture is another provider, but `pick` also weighs fallbacks and quota and chose the candidate with the most quota left. Refusals: exit 2 when no candidate is allowed (for example every provider is blocked), exit 3 when the total worker cap is reached (`pick: worker capacity reached: 4/4 total`) or when every eligible provider is at its per-provider cap. A single provider at its own cap is skipped, not a refusal. Neither is a selector, so do not dispatch.
+  The primary route in the fixture is another provider, but `pick` also weighs fallbacks and quota and chose the candidate with the most quota left. Refusals: exit 2 when no candidate is allowed (for example every provider is blocked), exit 3 when the total worker cap is reached (`pick: worker capacity reached: 4/4 total`) or when no selector is left and at least one candidate was skipped for its provider's per-provider cap (`pick: every policy-eligible provider is at per-provider capacity`; the other candidates may have been refused for other reasons, such as a block or exhausted quota). A single provider at its own cap is skipped, not a refusal, while another candidate is selectable. Neither refusal is a selector, so do not dispatch.
 
 ### 4. Start the worker (**external**: Orca, with OMP as the example agent)
 
@@ -371,7 +466,7 @@ PASS: in-scope change accepted, out-of-scope change refused
 
 - **Who acts:** operator or bot, running `bin/ledger-append record.json`.
 - **Input:** one record ([`tests/fixtures/ledger-record.json`](tests/fixtures/ledger-record.json)) with `outcome` (`accepted`, `send_back`, `failed`, ...), the requested and actual model, and the review result.
-- **You see:** the same record stamped with the schema version, the policy commit, the playbook version and a hash of the omp `modelRoles`, appended to the ledger file (`ORCA_LEDGER`, default under `~/.conductor/`). Record the send-back rounds as well as the final acceptance so you can later measure them. Give the record an `id` if you want to find the task later in Phoenix (see [Observability](#observability-optional)). Exporting these records to a local Phoenix is a separate, manual, optional step ([`docs/observability.md`](docs/observability.md)).
+- **You see:** the same record stamped with the schema version, the policy commit, the playbook version and a hash of the omp `modelRoles`, appended to the ledger file (`ORCA_LEDGER`; default `~/.conductor/orca-ledger.jsonl`, or `<project>/.conductor-orca/state/orca-ledger.jsonl` through an installed wrapper). Record the send-back rounds as well as the final acceptance so you can later measure them. Give the record an `id` if you want to find the task later in Phoenix (see [Observability](#observability-optional)). Exporting these records to a local Phoenix is a separate, manual, optional step ([`docs/observability.md`](docs/observability.md)).
 
 ## Real use: credentials stay in your login system
 
@@ -408,187 +503,40 @@ Each rule comes from a way this workflow actually goes wrong.
 
 ## Observability (optional)
 
-Nothing in this section is needed by the gates or by the [offline quickstart](#offline-quickstart). It shows how to look at recorded task metadata in a local Phoenix UI. Everything stays on your machine: the Collector and Phoenix listen on loopback only, spans carry metadata (never prompts, replies or file contents), and Phoenix keeps its data in one Docker volume. The full ingestion policy, every retained attribute and the privacy rules are in [`docs/observability.md`](docs/observability.md) (see also [Run it](docs/observability.md#run-it) and [Ledger export](docs/observability.md#ledger-export-binledger-span)).
+Nothing here is needed by the gates, the [offline quickstart](#offline-quickstart) or the installer. It shows recorded task metadata in a local Phoenix UI. Everything stays on your machine: the Collector and Phoenix listen on loopback only, spans carry metadata (never prompts, replies or file contents), and Phoenix keeps its data in one Docker volume. The full guide is [`docs/observability.md`](docs/observability.md); the short sections below keep their old README anchors and link to it.
 
 ### Open Phoenix locally
 
-**Prerequisites:** Docker with Compose v2 (`docker compose version`; tested with v2.6.0, not with the old `docker-compose` v1), network access once to pull two pinned images, and free local ports 4317, 4318 and 6006. Run every command from the repository root.
+Needs Docker with Compose v2 and free local ports 4317, 4318 and 6006. **Check for a running stack first.** If this prints `otel-collector` and `phoenix`, a stack is already up: skip the start command and use it, because the Compose project name is fixed and a second stack would get its own empty data volume.
 
-1. **Check whether a stack is already running.** The Compose project is named `conductor-observability` (set by `name:` in `ops/observability/docker-compose.yml`; do not override it with `-p`, which would create a second project with its own empty data volume).
+```sh
+docker compose -f ops/observability/docker-compose.yml ps --status running --services
+```
 
-   ```sh
-   docker compose -f ops/observability/docker-compose.yml ps --status running --services
-   ```
+Only if it printed nothing, start the stack (first run pulls two pinned images), then check that Phoenix answers (expected output: `OK`):
 
-   If it prints `otel-collector` and `phoenix`, a stack is already up: skip step 2 and use it. If another project already holds those ports, do not start a second stack; use the existing one.
+```sh
+docker compose -f ops/observability/docker-compose.yml up -d
+python3 -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:6006/healthz').read().decode())"
+```
 
-2. **Start it** (first run pulls the images):
-
-   ```sh
-   docker compose -f ops/observability/docker-compose.yml up -d
-   docker compose -f ops/observability/docker-compose.yml ps
-   ```
-
-   Expected: two services, `otel-collector` and `phoenix`, both `running`, with only `127.0.0.1` ports published.
-
-3. **Check that Phoenix answers** (plain Python 3, no extra tools; use `python` if `python3` is not on your path):
-
-   ```sh
-   python3 -c "import urllib.request as u; print(u.urlopen('http://127.0.0.1:6006/healthz').read().decode())"
-   ```
-
-   Expected: `OK`. A connection error means Phoenix is still starting (retry after about 15 seconds) or not running.
-
-4. **Open the UI** at `http://127.0.0.1:6006` in any browser (paste it, or use your system's open-a-URL command). No sign-in was requested in the setup used to check this README. The ports are loopback only, so the page is not reachable from another machine.
-
-| Port | Purpose | Used by this toolkit |
-|---|---|---|
-| `127.0.0.1:6006` | Phoenix UI, REST API | you, in the browser |
-| `127.0.0.1:4318` | Collector OTLP/HTTP (`/v1/traces`) | yes: `ledger-span`, `jev-ask` and other senders |
-| `127.0.0.1:4317` | Collector OTLP/gRPC | no |
-
-An empty UI is normal at this point. Spans arrive only when something sends them.
+Then open `http://127.0.0.1:6006`. An empty UI is normal: spans arrive only when something sends them. All steps, expected output and the port table: [Run it](docs/observability.md#run-it).
 
 ### Send recorded tasks
 
-`bin/ledger-span` is the manual, optional step that turns ledger records into spans (one span per ledger record). Nothing runs it on a schedule.
+- **`bin/ledger-span` is the manual step that sends ledger records**, one span per record. Nothing runs it on a schedule. By default it sends your **real** ledger (`~/.conductor/orca-ledger.jsonl` plus `~/.conductor/ledger/*/result.json`); pass `--ledger`, `--results`, `--state` and `--profile` to send something else.
+- **Exit 0 does not mean delivered.** A down Collector gives exit 0 with `failed` above 0; read `exported`.
+- **A span cannot be moved to another Phoenix project afterwards**, so check the profile before you send real data.
 
-- **It sends your real ledger.** Defaults: `~/.conductor/orca-ledger.jsonl` plus every `~/.conductor/ledger/*/result.json`. Run it for real only when you mean to send those records' metadata to your local Phoenix: `CONDUCTOR_PROFILE=<profile> bin/ledger-span`. To send something else, pass `--ledger`, `--results` (a glob; point it at a path that matches nothing to skip the default result files), `--state` and `--profile`.
-- **Output** is one JSON object: `exported`, `skipped`, `failed`, `state_saved`, `error`. **Exit 0 does not mean delivered.** A down Collector gives exit 0 with `failed` above 0; read `exported`.
-- **Checkpoint.** After a span is accepted, its record is marked sent in `~/.conductor/ledger-span-state.json` (next to it, a `.lock` file serializes runs). A re-run reports those records under `skipped`. Delivery is at-least-once: a crash between send and save can re-send a record, so counts can contain duplicates.
-- **Profile decides the Phoenix project.** The project is `conductor-<profile>`. The profile comes from `--profile`, else a `profile` field in the record, else `CONDUCTOR_PROFILE`, else `personal`. A line written by `bin/ledger-append` has a `company` field, which is **not** used for routing. The Collector accepts only profiles listed in `CONDUCTOR_KNOWN_PROFILES` (default `personal`); anything else lands in `conductor-quarantine`.
-- **A span cannot be moved to another project afterwards.** Its trace and span IDs are derived from the ledger source path and the record content, not from the profile or the checkpoint file, and Phoenix keeps the first span it saw for an ID. Measured on a throwaway Phoenix 15.10.0 with one synthetic record that first went to `conductor-personal`:
-  - Exporting the **same file** again with a different `--profile` and a fresh `--state` made the sender print `exported: 1`, but neither project changed: still one row in `conductor-personal`, none in `conductor-quarantine`. The sender's count only says the Collector accepted the request. To know what happened, query the intended project and match the record's `id`.
-  - Exporting a **copy at a new path** with a fresh `--state` created a distinct second observation: one row in each project, and the first row stayed where it was.
-  - For real data, do not rewrite, copy or re-point the production ledger to "move" rows, and do not delete quarantine rows: they are evidence of what was sent. Fix the profile upstream (the sender's `--profile` / `CONDUCTOR_PROFILE`, the record's `profile` field, or add the profile to `CONDUCTOR_KNOWN_PROFILES`) so that future records route correctly.
-- **Only some record fields become attributes.** Where a field has alternatives, the exporter takes the **first truthy value** in the order shown. Missing, `null`, `""`, `[]`, `0` and `false` are all falsy and let the next alternative be tried; any other value is taken as it is. These rules only choose which field is read. They do not check that a value is a good identifier or model name: the Collector applies its own value rules afterwards (for example it stores a model name that fails them as `other`; see [`docs/observability.md`](docs/observability.md)).
-
-  | Phoenix attribute | Taken from |
-  |---|---|
-  | `conductor.ledger.id` | `id`, then `task_id`, then `run_id` |
-  | `conductor.ledger.role` | `role` |
-  | `conductor.ledger.status` | `status`, then `outcome` |
-  | `gen_ai.request.model` | see **Model** below |
-  | `gen_ai.provider.name` | `provider_slot`, then `provider` |
-  | `gen_ai.usage.input_tokens` | `usage.input`, then `usage.input_tokens` (see **Numbers**) |
-  | `gen_ai.usage.output_tokens` | `usage.output`, then `usage.output_tokens` (see **Numbers**) |
-  | `conductor.duration_s` | `duration_s`, then `latency_s` (see **Numbers**) |
-  | `conductor.cost_api_equiv_usd` | `cost_api_equiv_usd` only (see **Numbers**) |
-  | `conductor.requests`, `conductor.exit_code`, `conductor.stop_reason` | `requests`; `exit`; `stopReason`, then `stop_reason` (a stop reason outside the Collector's known list is stored as `other`) |
-
-  **Model.** First the exporter picks a collection: `resolved_models` if it is truthy, otherwise `models`. If that pick is a non-empty list, the span takes **its first entry, whatever it is**. There is no fallback from that entry to a later one, to the other list, or to `model`: an empty-string first entry is stored as `other`, and a `null` first entry leaves the attribute absent. If the pick is not a non-empty list (neither field is set, or it is a string instead of a list), the span takes the plain `model` field. A truthy non-list `resolved_models` also wins the pick, so it hides a valid `models`. Checked in Phoenix: `resolved_models: []` with `models: ["a"]` gave `a`; `resolved_models: ["x"]` gave `x` even with `models` and `model` set; `resolved_models: "s"` with `models: ["a"]` and `model: "m"` gave `m`; `resolved_models: [""]` gave `other`; `resolved_models: [null, "second"]` gave no model; `models: []` with `model: "m"` gave `m`.
-
-  **Numbers** (tokens, duration, cost, `requests`, `exit`). Only these fields must be real numbers, and the check happens after the alternative is chosen. A string such as `"5"` or a boolean is dropped, and when that value was the truthy first choice the other alternative is **not** tried. A zero behaves in three different ways, depending on whether the field has an alternative:
-
-  | Record | Phoenix shows |
-  |---|---|
-  | `usage.input: 0`, `usage.input_tokens: 111` | `111`: the primary zero is falsy, so the fallback is used |
-  | `usage.input: 0`, `usage.input_tokens: 0` | `0`: the fallback zero is kept |
-  | `usage.input_tokens: 0` only | `0` |
-  | `usage.input: 0` only | absent: the lone primary zero is dropped and there is no fallback |
-  | `usage.input: "5"`, `usage.input_tokens: 111` | absent: the truthy string wins, is rejected, and the fallback is not tried |
-  | `duration_s: 0`, `latency_s: 8` | `8`; `duration_s: 0` alone, or `duration_s: "9"` with `latency_s: 8`, is absent |
-  | `cost_api_equiv_usd: 0` | `0`: cost has no alternative, so a zero is kept; the string `"0.05"` is absent |
-  | `requests: 0`; `exit: 0` | `0` for each: neither field has an alternative, so a zero is kept and an `exit` of `0` (success) stays visible; the strings `"3"` and `"0"` are absent |
-
-  Output tokens follow the same rules as input tokens. So for tokens and duration, **absent means one of: missing, a lone primary zero, or a non-number**. For cost, `requests` and `exit`, which have no alternative, **absent means missing or a non-number**, and a recorded `0` is shown as `0`. Open the ledger record to tell which; do not read absent as "no tokens used", "free" or "exit succeeded".
-
-  The fixture record `tests/fixtures/ledger-record.json` has no `id`, `model`, `usage` or `duration_s`, so it exports only role, status and provider. **To be able to find a task in Phoenix, give its record an `id`** (letters, digits and `. _ : -`, at most 64 characters, for example a task slug). `item` and `dispatch` are not exported.
-- **Time is export time.** The span ends when `ledger-span` ran and starts `duration_s` earlier. The time window in Phoenix therefore selects when you exported, not when the task ran.
-
-Other senders (omp, Claude Code, Jev) use different span names and have no `conductor.ledger.*` attributes; they are not tied to a task id, so do not count them as tasks.
+Moved: which fields become attributes, how the profile picks the project, and the checkpoint rules are in [Ledger export](docs/observability.md#ledger-export-binledger-span).
 
 ### Evaluate one task
 
-1. **Pick the project.** Open **Projects** and choose `conductor-<profile>` (for example `conductor-personal`). `conductor-quarantine` holds spans whose profile was missing or unknown. Phoenix may also show a `default` project of its own.
-2. **Set the time window** at the top right (the default is the last 7 days). Make it cover the moment you ran `ledger-span`.
-3. **Find the task.** On the **Spans** tab, type a filter such as the one below. In the version checked (Phoenix 15.10.0) the nested form matches and the flat form `attributes['conductor.ledger.id']` returns nothing.
-
-   ```text
-   attributes['conductor']['ledger']['id'] == 'my-task-slug'
-   ```
-
-   Ledger spans are root spans; each is its own trace.
-4. **Read the span.** Status, duration, and under attributes: `conductor.ledger.status`, role, model, provider, token counts, `conductor.duration_s`, `conductor.cost_api_equiv_usd`.
-5. **Separate three things:** what was recorded (the attributes), what is absent (no attribute, or no span at all), and what was never checked here (code quality). Use the rubric below.
-
-**Rubric.** Read it top to bottom; stop at the first row that applies.
-
-| Observed signal | Interpretation | Next action |
-|---|---|---|
-| No `conductor-*` project, or the project has zero spans | Telemetry is not arriving, or nothing was exported. This says nothing about the task | Check `ps` and the health URL; re-run `ledger-span` and read `exported`; if sends failed, see `~/.conductor/otel.log`. Only senders on loopback `127.0.0.1:4318` work |
-| Spans only in `conductor-quarantine`, or an empty `conductor-<profile>` while quarantine has data | The profile was missing, wrongly cased or not in `CONDUCTOR_KNOWN_PROFILES` | Keep the quarantine rows as evidence. Fix the profile upstream for **future** records (see [A span cannot be moved](#send-recorded-tasks)). Do not copy or rewrite the production ledger to move rows, and do not trust `exported: 1` from a retry: the same source and record keeps its first row, so check both projects for the record's `id` |
-| The filter finds nothing but the project has ledger spans | The record has no `id`, or the filter used the flat key, or the window misses the export time | Check the record fields, use the nested filter, widen the window |
-| `conductor.ledger.status` = `accepted` / `send_back` / `failed` | The recorded outcome, as the conductor wrote it. It is not proof that the change is good | For quality, look at `report-check` output for the exact `HEAD_SHA` and the independent reviewer's verdict on that same SHA |
-| Green check on a span whose recorded outcome is `failed` or `send_back` | The span turns red only when the record has an `error` field or its `status` is `error` or `failed`. A record that uses `outcome` (as `bin/ledger-append` lines do) or a status such as `send_back` stays green | Trust `conductor.ledger.status`, not the span colour. Absence of red is not absence of failures |
-| An attribute such as model, tokens, duration or cost is absent | The record did not carry a usable value: it was missing, a lone primary zero, or not a number (see [Send recorded tasks](#send-recorded-tasks)). Absent is not zero | Open the ledger record and fix the field at the source before drawing conclusions |
-| Latency | Phoenix latency equals `conductor.duration_s` for these spans (the span is built from it). It is the recorded task duration, not queue time or review time | Compare only tasks with the same role, model and comparable scope |
-| Token counts and cost | Tokens are as recorded. `conductor.cost_api_equiv_usd` is an API-price estimate, not a bill. Phoenix's own **Total Cost** is computed from its model price table and can read `$0` for these spans | Use tokens for relative size; take real spend from your provider's own usage view |
-| Span count versus task count | One span is one ledger record, not one task: send-back rounds, retries and at-least-once re-sends add spans, and other senders add unrelated spans | Count distinct `conductor.ledger.id` values over like-for-like records, not rows |
+Moved: the step-by-step evaluation and the table for reading the result are in [Evaluating a task in Phoenix](docs/observability.md#evaluating-a-task-in-phoenix).
 
 ### A synthetic worked example
 
-All values here are invented. Run it only against a stack you own and that holds no real data: the two spans stay in the Phoenix volume until that volume is deleted. `--results` points at a path that matches nothing, so no real result files are read; the ledger and checkpoint live in a temporary directory.
-
-Two checks matter, and they are different. `/healthz` answers **Phoenix is up**. It says nothing about whether the Collector is up, whether a sender can reach it, or whether a span was kept. The proof that **ingestion works** is that the two synthetic records show up, with the expected status, in the intended project. The block therefore sends with an explicit `--endpoint http://127.0.0.1:4318/v1/traces` on every export, so a stray `OTEL_EXPORTER_OTLP_*` variable in your shell cannot redirect it, and then queries Phoenix for the two ids. Each run builds its ids from a random UUID (not from the clock), so two runs do not share ids and earlier rows cannot satisfy the check. Freshness comes from `uuid4`; the block's own test is only a **format check** that the generator printed exactly 32 lowercase hex characters (a failing, short, overlong, uppercase or non-hex generator stops the block before anything is sent). With the stack from the steps above running:
-
-```sh
-(
-set -eu
-D="$(mktemp -d)"
-trap 'rm -rf "$D"' EXIT
-EP=http://127.0.0.1:4318/v1/traces
-U="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')" || U=
-case "$U" in *[!0-9a-f]*) U= ;; esac
-[ "${#U}" -eq 32 ] || { echo "FAIL: could not generate a 32-character lowercase hex tag" >&2; exit 1; }
-TAG="demo-$U"
-echo "tag: $TAG"
-cat > "$D/ledger.jsonl" <<EOF
-{"id":"$TAG-1","role":"implement","status":"accepted","model":"demo/model-a","provider":"demo","duration_s":42,"usage":{"input":1200,"output":300},"cost_api_equiv_usd":0.05}
-{"id":"$TAG-2","role":"implement","status":"send_back","model":"demo/model-a","provider":"demo","duration_s":95,"usage":{"input":2600,"output":900},"cost_api_equiv_usd":0.12}
-EOF
-out="$(bin/ledger-span --endpoint "$EP" --ledger "$D/ledger.jsonl" --results "$D/none/*.json" --state "$D/state.json" --profile personal)"
-echo "$out"
-case "$out" in
-  *'"exported": 2'*) echo "ok   Collector accepted 2 spans" ;;
-  *) echo "FAIL: Collector did not accept both spans; is the stack up on 127.0.0.1:4318?" >&2; exit 1 ;;
-esac
-python3 - "$TAG" <<'PY'
-import json, sys, time, urllib.error, urllib.request
-tag = sys.argv[1]
-url = "http://127.0.0.1:6006/v1/projects/conductor-personal/spans?limit=100"
-want = {tag + "-1": "accepted", tag + "-2": "send_back"}
-for _ in range(30):
-    try:
-        rows = json.load(urllib.request.urlopen(url))["data"]
-    except (urllib.error.URLError, ValueError):
-        rows = []  # on a fresh stack the project does not exist until the first span is processed
-    got = {r["attributes"].get("conductor.ledger.id"): r["attributes"].get("conductor.ledger.status") for r in rows}
-    if all(got.get(k) == v for k, v in want.items()):
-        print("PASS: both synthetic records are in project conductor-personal with the expected status")
-        sys.exit(0)
-    time.sleep(1)
-print("FAIL: records not found in conductor-personal; checked ids %s" % sorted(want), file=sys.stderr)
-sys.exit(1)
-PY
-)
-```
-
-Expected: `tag: demo-<32 hex characters>`, the sender's JSON with `"exported": 2` and `"failed": 0`, then `ok   Collector accepted 2 spans`, then `PASS: both synthetic records are in project conductor-personal with the expected status`, exit 0. If Phoenix is up but the Collector is not, the block stops at the first `FAIL` with exit 1, because `/healthz` would still say `OK`. If the Collector accepts spans but they land elsewhere (for example a profile that is not in `CONDUCTOR_KNOWN_PROFILES`), the second check fails with exit 1 after waiting up to 30 seconds. On a brand-new stack the project only appears once Phoenix has processed the first span, so the check keeps polling instead of failing at once. A failed send can also append a line to `~/.conductor/otel.log`.
-
-In the UI: project `conductor-personal`, a wide time window, **Spans** tab. The block prints its tag first (`demo-` plus 32 hex characters); use it in the filters. What you should see, and how to read it:
-
-| What you see | Reading |
-|---|---|
-| Two new rows named `conductor.ledger` (on a fresh stack, **Total Traces** 2) | Two ledger records. Total Traces counts every trace in the project, including earlier runs, so on a used stack read the rows whose id carries your tag |
-| Filter `attributes['conductor']['ledger']['id'] == '<tag>-2'` shows one row: `send_back`, 95 s, 2600 in / 900 out, estimate 0.12 | The conductor recorded a send-back. That is an outcome, not a verdict on the code. Next: read the reviewer's findings and re-run `report-check` with the same `BASE_SHA` at the fixed `HEAD_SHA` |
-| `<tag>-1`: `accepted`, 42 s, 1200 in / 300 out, estimate 0.05 | Recorded as accepted. Quality still rests on exact-SHA tests and independent review, which are not in Phoenix |
-| Stats show **Total Cost** `$0` although the attributes carry 0.05 and 0.12 | Phoenix prices tokens with its own table, which does not know `demo/model-a`. The `conductor.cost_api_equiv_usd` attribute is the estimate to read |
-| Task 2 took longer and used more tokens than task 1 | Two points, possibly different scope: not a like-for-like comparison and not a trend. Compare same role, same model, similar size, over more records |
-
-Running the block again creates two more spans with a new tag, so the project then holds four rows for four distinct ids. Count distinct ids, not rows.
-
-The checks behind this example were run on a throwaway, isolated pair of containers with synthetic data and on non-default host ports, not on a shared stack.
+Moved: a two-record end-to-end check of ingestion is in [A synthetic worked example](docs/observability.md#a-synthetic-worked-example). It sends two invented spans: run it only against a stack that holds no real data.
 
 ### Stop without deleting data
 
@@ -597,16 +545,16 @@ docker compose -f ops/observability/docker-compose.yml stop     # keeps containe
 docker compose -f ops/observability/docker-compose.yml start    # resume later
 ```
 
-Only stop a stack you started. If `ps` showed it already running when you arrived, it may be shared: leave it alone. Do **not** use `down -v` (or `--volumes`): it permanently deletes the trace database, and Phoenix has no automatic expiry, so the volume grows until you remove it on purpose. Plain `down` removes the containers but keeps the volume.
+Only stop a stack you started. **Do not use `down -v`**: it permanently deletes the trace database. `stop` and plain `down` keep the data volume. The Collector's metadata-only policy is in [Collector policy](docs/observability.md#collector-policy-fail-closed-all-profiles).
 
 ## Tool reference
 
 ### Architecture gates
 
 - `bin/policy-check [--json]` validates the policy schemas, unique alias ownership, role/provider routing, model-vendor independence and the rule that MiniMax serves only `chore`. `POLICY_DIR` and `OMP_CONFIG` override where it reads; it does not write policy. Exit 0 pass, 2 policy errors, 3 policy unreadable.
-- `bin/pick <profile> <role> [--against provider/model] [--json]` chooses a selector from the omp role and fallback chain after applying policy, model-vendor independence, conductor blocks, Orca/conductor capacity and omp quota. `review` and `verify` require `--against` to name exactly one recognised model that actually implemented. Exit 2: no permitted selector; exit 3: the total worker cap is reached or every eligible provider is at its per-provider cap (one capped provider is skipped and another is selected). Unknown quota is usable but ranks below candidates with positive quota.
+- `bin/pick <profile> <role> [--against provider/model] [--json]` chooses a selector from the omp role and fallback chain after applying policy, model-vendor independence, conductor blocks, Orca/conductor capacity and omp quota. `review` and `verify` require `--against` to name exactly one recognised model that actually implemented. Exit 2: no permitted selector; exit 3: the total worker cap is reached, or no selector is left and at least one candidate was skipped for its provider's per-provider cap (one capped provider is skipped while another candidate is selectable). Unknown quota is usable but ranks below candidates with positive quota.
 - `bin/report-check <report.json> <spec.yaml> [--worktree PATH --base SHA]` enforces per-criterion evidence, scope and no removed tests. With `--worktree` it also inspects committed, staged, unstaged and untracked changes for scope drift and test weakening without modifying your index. Exit 0 pass, 2 fail, 3 unreadable input.
-- `bin/ledger-append [record.json|-]` validates, stamps (schema, policy commit, playbook version, model-role hash) and appends one line to `ORCA_LEDGER` (default `~/.conductor/orca-ledger.jsonl`). `POLICY_DIR` must be a Git repository so the commit can be read.
+- `bin/ledger-append [record.json|-]` validates, stamps (schema, policy commit, playbook version, model-role hash) and appends one line to `ORCA_LEDGER` (default `~/.conductor/orca-ledger.jsonl`; `<project>/.conductor-orca/state/orca-ledger.jsonl` through an installed wrapper). `POLICY_DIR` must be a Git repository so the commit can be read, and its `playbook.md` must carry a version such as `(v1)` on the first line.
 - `bin/new-profile <name> --bot NAME --root DIR [--apply]` is a dry run by default. `--apply` writes the new profile file, **rewrites `aliases.json`** to add a null identity entry for it, and creates the root directory; it prints, but never runs, the NanoBrain and `orca bot create --offer` commands. Without `--apply` nothing is written.
 
 ### `bin/alias-guard <profile> <worktree> [--pre-push]`
@@ -685,9 +633,9 @@ Validation: [`scripts/validate_ttsr.py`](scripts/validate_ttsr.py) runs 19 label
 
 | Who | When | Call |
 |---|---|---|
-| Company bot | playbook Jev checkpoints (lane, role, verdict parse, flaky CI) | `bin/jev-ask --profile <company> --item <n> --purpose <checkpoint> --questions ... --state ...` |
-| Company bot | step 2, recall and context pack | `bin/context-pack <profile> <repo> --task <spec.md> --files a,b > pack.md`, then paste into the worker spec |
-| Company bot | step 5 and step 9, identity | `bin/alias-guard <profile> <worktree>`; non-zero blocks dispatch or the PR |
+| Operator or bot | at a Jev checkpoint in your own playbook (lane, role, verdict parse, flaky CI) | `bin/jev-ask --profile <profile> --item <n> --purpose <checkpoint> --questions ... --state ...` |
+| Operator or bot | when drafting the worker brief: recall and context pack | `bin/context-pack <profile> <repo> --task <spec.md> --files a,b > pack.md`, then paste into the worker spec |
+| Operator or bot | before dispatch and before the pull request: identity | `bin/alias-guard <profile> <worktree>`; non-zero blocks dispatch or the PR |
 | Bot or worker | once per worktree | `bin/install-pre-push <worktree> --profile <profile>` (blocks a push with a foreign email or remote) |
 | omp worker | every reply and tool call | the TTSR rules, judged by Jev through the `judge` role (**runs by itself** once you install the rules; this toolkit does not call it) |
 
@@ -695,7 +643,7 @@ Validation: [`scripts/validate_ttsr.py`](scripts/validate_ttsr.py) runs 19 label
 
 - [`docs/install.md`](docs/install.md): installing the toolkit into a project (`bin/conductor-install`): prerequisites, trust model, owned writes, retry and rollback.
 - [`docs/architecture.md`](docs/architecture.md): layers, versioned contracts, model selection, extension points, change process.
-- [`docs/observability.md`](docs/observability.md): Collector, Phoenix, metadata filtering policy, ledger export.
+- [`docs/observability.md`](docs/observability.md): running the local Collector and Phoenix stack, the metadata-only Collector policy, ledger export and field mapping, how to evaluate one task, and a synthetic end-to-end check.
 - [`schemas/`](schemas/): the eight JSON Schemas of contract version 1 (the eighth, `install-manifest`, belongs to [`docs/install.md`](docs/install.md)).
 - [`tests/fixtures/`](tests/fixtures/): the sample policy, omp config, task spec, report and ledger record used above.
 

@@ -1,14 +1,14 @@
 # AGENTS.md: installing conductor-orca (start here)
 
-Task "install / verify / roll back conductor-orca for a project": use `bin/conductor-install`. Full recipe, side-effect list and architecture: [`docs/install.md`](docs/install.md). The toolkit must be its own `git clone` (`git clone https://github.com/hoainho/conductor-orca-toolkit.git`, then `git checkout v0.1.0`). A standalone GitHub source archive has no Git metadata and the installer exits 3, but an archive extracted inside another git work tree is not detected and records that outer repository's commit: never use one. Do not start from the README; it documents each gate, not installation.
+Task "install / verify / roll back conductor-orca for a project": use `bin/conductor-install`. Full recipe, side-effect list and architecture: [`docs/install.md`](docs/install.md). The toolkit must be its own `git clone` (`git clone https://github.com/hoainho/conductor-orca-toolkit.git`, then `git checkout v0.1.0`). A standalone GitHub source archive has no Git metadata and the installer exits 3, but an archive extracted inside another git work tree is not detected and records that outer repository's commit: never use one. The [README](README.md) has the overview and a short pinned install guide for humans; this file and `docs/install.md` are the agent recipe.
 
 ```sh
-TK="/path/to/toolkit-clone"; P="/path/to/project"   # paths may contain spaces: keep every double quote below
-"$TK/bin/conductor-install" detect --probe --target "$P" --profile <p>   # read-only: available/configured/usable/proven per component
-"$TK/bin/conductor-install" plan    --target "$P" [--with-omp-rules]     # dry run: every write, nothing changed
-"$TK/bin/conductor-install" install --target "$P" [--with-omp-rules]     # idempotent only for an intact, completed install with identical inputs
-"$TK/bin/conductor-install" verify  --target "$P" [--require-routing --profile <p>]   # integrity + fixture smoke; routing only with the flag; see `routing.mode`
-"$TK/bin/conductor-install" uninstall --target "$P"                      # removes only what this toolkit would write today; keeps .omp dirs. Moving the toolkit checkout: run this from the ORIGINAL checkout BEFORE moving it, then install from the new one
+TK="/path/to/toolkit-clone"; P="/path/to/project"; PROFILE="personal"   # example inputs; paths may contain spaces: keep every double quote. Run one line at a time and read its JSON and exit code before the next: this is a command list, not a script
+"$TK/bin/conductor-install" detect --probe --target "$P" --profile "$PROFILE"   # read-only: available/configured/usable/proven per component
+"$TK/bin/conductor-install" plan    --target "$P"     # dry run: every write, nothing changed; optional: add --with-omp-rules
+"$TK/bin/conductor-install" install --target "$P"     # idempotent only for an intact, completed install with identical inputs; optional: add --with-omp-rules
+"$TK/bin/conductor-install" verify  --target "$P"     # integrity + fixture smoke; routing only with --require-routing --profile "$PROFILE"; see `routing.mode`
+"$TK/bin/conductor-install" uninstall --target "$P"   # removes only what this toolkit would write today; keeps .omp dirs. Moving the toolkit checkout: run this from the ORIGINAL checkout BEFORE moving it, then install from the new one
 ```
 
 Rules for you, the agent:

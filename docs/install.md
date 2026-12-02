@@ -1,6 +1,6 @@
 # Installing conductor-orca (agent recipe)
 
-Entrypoint for agents: [`AGENTS.md`](../AGENTS.md). Tool: `bin/conductor-install` (stdlib Python, `conductor_orca/install.py`, launcher `conductor_orca/launch.py`). It adds no platform: it installs no package and reuses the existing gates, schemas and JSON outputs.
+Entrypoint for agents: [`AGENTS.md`](../AGENTS.md). Tool: `bin/conductor-install` (stdlib Python, `conductor_orca/install.py`, launcher `conductor_orca/launch.py`). It adds no platform: it installs no package and reuses the existing gates, schemas and JSON outputs. This file is the full recipe; the README has a short pinned version of the clone, install and verify steps ([Install into an existing project](../README.md#install-into-an-existing-project)).
 
 ## Trust model
 
@@ -58,12 +58,18 @@ Obtain the toolkit with `git clone https://github.com/hoainho/conductor-orca-too
 # Paths may contain spaces: keep every double quote below.
 TK="/path/to/toolkit-checkout"; P="/path/to/project-git-root"
 export POLICY_DIR="$TK/tests/fixtures/policy" OMP_CONFIG="$TK/tests/fixtures/omp.yml"   # rehearsal inputs; omit for the real policy
-"$TK/bin/conductor-install" plan    --target "$P" --with-omp-rules   # 0; 19 file/link/directory entries plus the manifest; writes nothing, not even bytecode
-"$TK/bin/conductor-install" install --target "$P" --with-omp-rules   # 0 installed|unchanged, 5 interrupted (see Retry and rollback; do not rely on `recovery`)
-"$TK/bin/conductor-install" verify  --target "$P"                    # 0 = integrity + fixture smoke; says nothing about routing
-"$TK/bin/conductor-install" detect  --probe --target "$P" --require toolkit:usable
-"$P/.conductor-orca/bin/policy-check" --json                         # installed gate; POLICY_DIR in the environment still wins
-"$TK/bin/conductor-install" uninstall --target "$P"                  # to remove: see "The `kept` rule" before deleting anything it reports
+# Each command runs only if the one before it exited 0: a refused or failed step stops the chain, so an installed gate is never run after a failed `verify`.
+"$TK/bin/conductor-install" plan    --target "$P" --with-omp-rules &&   # 0; 19 file/link/directory entries plus the manifest; writes nothing, not even bytecode
+"$TK/bin/conductor-install" install --target "$P" --with-omp-rules &&   # 0 installed|unchanged, 5 interrupted (see Retry and rollback; do not rely on `recovery`)
+"$TK/bin/conductor-install" verify  --target "$P" &&                    # 0 = integrity + fixture smoke; says nothing about routing
+"$TK/bin/conductor-install" detect  --probe --target "$P" --require toolkit:usable &&
+"$P/.conductor-orca/bin/policy-check" --json                            # installed gate; POLICY_DIR in the environment still wins
+```
+
+To remove (separate on purpose; see "The `kept` rule" before deleting anything it reports):
+
+```sh
+"$TK/bin/conductor-install" uninstall --target "$P"
 ```
 
 Synthetic routing task (benign, read-only, no worker started). It needs the real `conductor.py`, `orca` and `omp`:
@@ -142,12 +148,12 @@ Typical gate: `detect --probe --target "$P" --profile personal --dispatch "$ID" 
 
 - Installed wrappers read the policy and omp config by the absolute paths stored in `config.json`, and run the toolkit through the `toolkit` link; moving or deleting the toolkit breaks them (they fail visibly) and `verify` reports it; the supported repair is `uninstall` run from the ORIGINAL checkout before it is moved, then `install` from the new location. After the move, an install with rules cannot be rolled back automatically (`verify` and `uninstall` exit 2); see Retry and rollback. A caller `POLICY_DIR` still overrides the stored default.
 - `launch.py` runs the gate in-process through `runpy`; a gate that reads its own `argv[0]` would see its toolkit path, not the wrapper.
-- `--with-omp-rules` rules are inert until omp's `judge` role resolves to Jev (see README); the installer does not change that role.
+- `--with-omp-rules` rules are inert until omp's `judge` role resolves to Jev (see the README's [TTSR section](../README.md#rulesttsrmd-omp-ttsr-question-rules)); the installer does not change that role.
 - `uninstall`'s ownership test and the wrapper integrity check read the files at check time; there is no lock, so a concurrent writer can race either one (TOCTOU), as can the state-file check described under run-time writes. Run one installer per project at a time. A hard link created after the launcher's check is not detected.
 - Integrity covers the files the manifest lists. It does not prove the toolkit checkout itself is unmodified (`toolkit_commit` and the `dirty` flag report that) or that `python3` on PATH is the interpreter you expect.
 - The live policy must pass `bin/policy-check` for `policy:configured`. `limits.max_workers_total` and `limits.max_workers_per_provider` accept `0` (no count cap) and positive integers; negative, non-integer or boolean values fail the schema and the picker refuses them instead of coercing them. A missing key is different: the schema and `policy-check` require both keys and fail without them, but the picker alone reads a missing key (or a missing `limits` object) as unlimited, so do not rely on that; always run `policy-check` and keep both keys. A toolkit checkout older than this change refuses `0` (exit 2); update the toolkit, not the policy.
 - Ownership of `config.json` rests on the inputs recorded in the manifest, which is project data: a `config.json` and manifest `inputs` edited consistently are indistinguishable from what the installer wrote.
 - `install-pre-push` (separate from `conductor-install`, never run by it) writes straight to the hook path it computes and does not use the exclusive-temporary write. A dangling symlink at `<git hooks>/pre-push` is written through even without `--force` (it creates the link's target with mode 0755), and `--force` overwrites through a symlink to a file outside the hooks directory. The write follows any symlink at the hook path and needs write permission on the link's destination (or on its parent directory when the destination is missing); a read-only or unwritable hooks directory is not a safeguard, and both symlink cases still succeeded with the hooks directory mode 0555. Failures only occur once a write is attempted: without `--force`, an existing symlink to an existing file is refused (exit 2) before the destination is opened and the file is unchanged; with `--force` the write is attempted, and it exits 1 (PermissionError) if the destination cannot be opened for writing (a 0444 file stays unchanged). The script then runs `chmod 0755` on the destination, which needs ownership of it: a writable destination the caller does not own (observed with a link to `/dev/null`) is opened successfully and then fails the chmod with exit 1. Inspect `<git hooks>/pre-push` (`ls -l`) before running it, and do not run it where an untrusted party can create entries in the hooks directory. This is a documented limit, not a fix.
 - A hard kill (SIGKILL was exercised; power loss was not) between creating an installer temporary file and renaming it can leave an orphan. Identify an orphan **only by its name pattern**: `.tmp-<hex>.tmp` (a wrapper, `config.json` or link, in `.conductor-orca/bin/` or directly in `.conductor-orca/`) or `.manifest-*` (the manifest, in `.conductor-orca/`). It is not necessarily empty, partial or under `bin/`: the orphans observed were a complete canonical wrapper in `bin/`, a complete `config.json` directly in `.conductor-orca/`, and a complete manifest copy in `.conductor-orca/` with no `manifest.json` at all. Never use size or content to decide, and confirm the name is not a user file. Orphans are never cleaned automatically. The manifest may stay `pending` (wrapper or config kill) or be absent (manifest kill). After the kill, `uninstall` exits 0 and removes the manifest, but reports the directories it cannot remove under `kept` because they are not empty; when no manifest was ever written it reports `not_installed` and removes nothing. Safe manual removal: delete only the exact orphan file or files (no wildcard over other names, no recursive delete). If you delete them before `uninstall`, a wrapper or config orphan lets `uninstall` finish cleanly. If `uninstall` already ran, or the manifest was never written, a rerun only reports `not_installed`: then `rmdir` (non-recursive, it refuses a non-empty directory) the directories that still exist, `.conductor-orca/bin` first and then `.conductor-orca`.
-- Only macOS/Python 3.12 exercised; wrappers need a POSIX `sh` and `python3` on PATH.
-- Tested only against fixtures, mocks and disposable directories. No live Orca, omp, Phoenix, Jev or provider was exercised, so every `orca`, `omp` and Phoenix level other than `available` rests on the documented probes, not on observed runs.
+- Platforms: the installer lifecycle (plan, install, verify, uninstall) and the unit suite were exercised on macOS with Python 3.12; on Linux arm64, a focused subset of the tests and the installer lifecycle. Windows and other platforms were not tested. The wrappers need a POSIX `sh` and `python3` on PATH.
+- The installer's tests use fixtures, mocks and disposable directories. No live Orca, omp, Phoenix, Jev or provider was exercised through the installer, so every `orca`, `omp` and Phoenix level other than `available` rests on the documented probes, not on observed runs. Separate checks of Phoenix ingestion, omp rule discovery and Jev question schemas are recorded in the README and in [`observability.md`](observability.md); the unit suite does not repeat them, and its Docker-only collector probe is skipped unless `O1_DOCKER_TESTS=1`.
