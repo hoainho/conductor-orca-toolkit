@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/judge-log-line/1",
+  "title": "One line of ~/.conductor/judge.log (written by bin/jev-ask)",
+  "type": "object",
+  "required": ["schema_version", "ts", "profile", "purpose", "questions", "answers", "confidence", "latency_s", "tokens"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "ts": {"type": "string", "minLength": 10},
+    "profile": {"type": ["string", "null"]},
+    "item": {"type": ["integer", "string", "null"]},
+    "purpose": {"type": ["string", "null"]},
+    "questions": {"type": ["object", "string"]},
+    "answers": {"type": ["object", "null"]},
+    "confidence": {"type": ["object", "null"]},
+    "latency_s": {"type": ["number", "null"]},
+    "tokens": {"type": ["object", "null"]},
+    "error": {"type": "string"}
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/ledger-line/1",
+  "title": "One line of ~/.conductor/orca-ledger.jsonl",
+  "type": "object",
+  "required": ["schema_version", "ts", "company", "item", "dispatch", "role", "model_requested", "model_actual", "provider", "attempt", "outcome"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "ts": {"type": "string", "minLength": 10},
+    "company": {"type": "string", "minLength": 1},
+    "item": {"type": ["integer", "string", "null"]},
+    "dispatch": {"type": ["string", "null"]},
+    "role": {"type": "string", "minLength": 1},
+    "model_requested": {"type": "string"},
+    "model_actual": {"type": "string"},
+    "provider": {"type": "string"},
+    "attempt": {"type": "integer", "minimum": 1},
+    "duration_s": {"type": ["number", "null"]},
+    "tokens": {"type": ["object", "integer", "null"]},
+    "tests": {
+      "type": "object",
+      "properties": {
+        "red": {"type": "boolean"},
+        "green": {"type": "boolean"},
+        "verify": {"enum": ["pass", "fail", "n/a"]},
+        "e2e": {"enum": ["pass", "fail", "n/a"]},
+        "ci": {"enum": ["pass", "fail", "pending", "n/a"]}
+      }
+    },
+    "review": {"enum": ["accept", "send_back", "n/a"]},
+    "flags": {"type": "array", "items": {"type": ["string", "object"]}},
+    "jev": {
+      "type": "array",
+      "items": {"type": "object", "required": ["q", "answer", "confidence"], "properties": {"q": {"type": "string"}, "confidence": {"type": ["number", "null"]}}}
+    },
+    "context_pack_bytes": {"type": ["integer", "null"], "minimum": 0},
+    "outcome": {"enum": ["accepted", "send_back", "failed", "abandoned", "pending"]},
+    "pr": {"type": ["string", "null"]},
+    "policy_commit": {"type": ["string", "null"]},
+    "playbook_version": {"type": ["string", "null"]},
+    "model_roles_hash": {"type": ["string", "null"]}
+  }
+}

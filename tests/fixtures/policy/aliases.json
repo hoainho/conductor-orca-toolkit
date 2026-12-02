@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "personal": {
+      "bot": "Demo",
+      "git_emails": ["global"],
+      "ssh_aliases": ["github-personal"],
+      "remote_prefixes": ["https://github.com/acme/"],
+      "gh_account": "acme",
+      "status": "active"
+    }
+  },
+  "unassigned_ssh_aliases": []
+}

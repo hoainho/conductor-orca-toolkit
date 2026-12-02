@@ -1,0 +1,12 @@
+{
+  "ts": "2026-11-23T12:00:00Z",
+  "company": "personal",
+  "item": "fixture-1",
+  "dispatch": "fixture-dispatch",
+  "role": "implement",
+  "model_requested": "@implement",
+  "model_actual": "devin/claude-sonnet-5-5:high",
+  "provider": "devin",
+  "attempt": 1,
+  "outcome": "accepted"
+}

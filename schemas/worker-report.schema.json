@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/worker-report/1",
+  "title": "Worker report: worker -> bot contract (JSON)",
+  "type": "object",
+  "required": ["schema_version", "result", "criteria", "files_changed", "tests_added", "tests_removed", "risks", "nano_brain_queries"],
+  "definitions": {
+    "run": {
+      "type": "object",
+      "required": ["cmd", "exit"],
+      "properties": {"cmd": {"type": "string", "minLength": 1}, "exit": {"type": "integer"}, "tail": {"type": "string"}}
+    }
+  },
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "result": {"enum": ["done", "partial", "failed"]},
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "status": {"enum": ["met", "not_met", "unverified"]},
+          "red": {"$ref": "#/definitions/run"},
+          "green": {"$ref": "#/definitions/run"},
+          "e2e": {
+            "type": "object",
+            "required": ["script", "exit"],
+            "properties": {"script": {"type": "string"}, "exit": {"type": "integer"}, "screens": {"type": "array", "items": {"type": "string"}}}
+          }
+        }
+      }
+    },
+    "files_changed": {"type": "array", "items": {"type": "string"}},
+    "tests_added": {"type": "integer", "minimum": 0},
+    "tests_removed": {"type": "integer", "minimum": 0},
+    "risks": {"type": "array", "items": {"type": "string"}},
+    "nano_brain_queries": {"type": "integer", "minimum": 0}
+  }
+}

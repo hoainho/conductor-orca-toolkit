@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "result": "done",
+  "criteria": [
+    {
+      "id": "C1",
+      "status": "met",
+      "red": {"cmd": "python3 -m unittest tests.test_example", "exit": 1, "tail": "FAIL"},
+      "green": {"cmd": "python3 -m unittest tests.test_example", "exit": 0, "tail": "OK"}
+    }
+  ],
+  "files_changed": ["conductor_orca/example.py", "tests/test_example.py"],
+  "tests_added": 1,
+  "tests_removed": 0,
+  "risks": [],
+  "nano_brain_queries": 1
+}

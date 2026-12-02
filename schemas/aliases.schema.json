@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/aliases/1",
+  "title": "Identity policy (policy/aliases.json)",
+  "type": "object",
+  "required": ["schema_version", "profiles", "unassigned_ssh_aliases"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["bot", "git_emails", "ssh_aliases", "remote_prefixes", "gh_account", "status"],
+        "properties": {
+          "bot": {"type": "string", "minLength": 1},
+          "git_emails": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}},
+          "ssh_aliases": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}},
+          "remote_prefixes": {"type": ["array", "null"], "items": {"type": "string", "pattern": "^(https?://|git@|ssh://)"}},
+          "gh_account": {"type": ["string", "null"]},
+          "status": {"enum": ["active", "needs_owner"]}
+        }
+      }
+    },
+    "unassigned_ssh_aliases": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+  }
+}

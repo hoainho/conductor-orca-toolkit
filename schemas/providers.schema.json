@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/providers/1",
+  "title": "Provider capability policy (policy/providers.json)",
+  "type": "object",
+  "required": ["schema_version", "roles", "providers", "independence", "limits"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "roles": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "string"}},
+    "providers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["allowed_roles"],
+        "properties": {
+          "allowed_roles": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "never": {"type": "array", "items": {"type": "string"}},
+          "preference": {"enum": ["last"]}
+        }
+      }
+    },
+    "vendors": {"type": "object", "additionalProperties": {"type": "string"}},
+    "independence": {
+      "type": "object",
+      "required": ["review_selectors"],
+      "properties": {
+        "review_vs_implement": {"const": "different_vendor"},
+        "verify_vs_implement": {"const": "different_vendor"},
+        "review_selectors": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[^/\\s]+/\\S+$"}}
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": ["max_workers_total", "max_workers_per_provider"],
+      "properties": {
+        "max_workers_total": {"type": "integer", "minimum": 0, "description": "0 = no host-wide count comparison; a positive value keeps its meaning"},
+        "max_workers_per_provider": {"type": "integer", "minimum": 0, "description": "0 = no per-provider count comparison; a positive value keeps its meaning"}
+      }
+    },
+    "jev": {"type": "object"}
+  }
+}

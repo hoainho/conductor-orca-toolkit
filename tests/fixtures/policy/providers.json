@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "roles": {
+    "implement": "write code",
+    "verify": "verify evidence",
+    "review": "review evidence",
+    "chore": "exact edits"
+  },
+  "providers": {
+    "openai-codex": {"allowed_roles": ["implement", "verify", "review", "chore"]},
+    "devin": {"allowed_roles": ["implement", "verify", "review", "chore"]},
+    "anthropic": {"allowed_roles": ["implement", "verify", "review", "chore"]},
+    "minimax-code": {"allowed_roles": ["chore"]}
+  },
+  "independence": {
+    "review_vs_implement": "different_vendor",
+    "verify_vs_implement": "different_vendor",
+    "review_selectors": [
+      "openai-codex/gpt-6-astra:high",
+      "devin/claude-sonnet-5-5:high",
+      "anthropic/claude-sonnet-5-5:high"
+    ]
+  },
+  "limits": {"max_workers_total": 4, "max_workers_per_provider": 2}
+}

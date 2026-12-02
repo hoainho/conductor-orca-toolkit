@@ -1,0 +1,24 @@
+# AGENTS.md: installing conductor-orca (start here)
+
+Task "install / verify / roll back conductor-orca for a project": use `bin/conductor-install`. Full recipe, side-effect list and architecture: [`docs/install.md`](docs/install.md). The toolkit must be its own `git clone` (`git clone https://github.com/hoainho/conductor-orca-toolkit.git`, then `git checkout v0.1.0`). A standalone GitHub source archive has no Git metadata and the installer exits 3, but an archive extracted inside another git work tree is not detected and records that outer repository's commit: never use one. Do not start from the README; it documents each gate, not installation.
+
+```sh
+TK="/path/to/toolkit-clone"; P="/path/to/project"   # paths may contain spaces: keep every double quote below
+"$TK/bin/conductor-install" detect --probe --target "$P" --profile <p>   # read-only: available/configured/usable/proven per component
+"$TK/bin/conductor-install" plan    --target "$P" [--with-omp-rules]     # dry run: every write, nothing changed
+"$TK/bin/conductor-install" install --target "$P" [--with-omp-rules]     # idempotent only for an intact, completed install with identical inputs
+"$TK/bin/conductor-install" verify  --target "$P" [--require-routing --profile <p>]   # integrity + fixture smoke; routing only with the flag; see `routing.mode`
+"$TK/bin/conductor-install" uninstall --target "$P"                      # removes only what this toolkit would write today; keeps .omp dirs. Moving the toolkit checkout: run this from the ORIGINAL checkout BEFORE moving it, then install from the new one
+```
+
+Rules for you, the agent:
+
+- `<project>` must be the top level of an existing git work tree that is not HOME or an ancestor, not under `~/.ssh ~/.omp ~/.orca ~/.config ~/Library ...`, not this toolkit and not a policy or omp-config directory. Otherwise exit 2 and nothing is written.
+- Writes happen only under `<project>/.conductor-orca/` (fixed-text wrappers, a `toolkit` link, `config.json`, `manifest.json`) and, with `--with-omp-rules`, `<project>/.omp/rules/*.md` (symlinks into this checkout). Never HOME, global omp config, git config or hooks, accounts, PATH, or telemetry settings. `plan`, `verify` and `detect` write nothing, not even bytecode, and not even `state/`. Only a `ledger-append`, `jev-ask` or `context-pack` call that really writes creates `<project>/.conductor-orca/state/`; `--help` and rejected input do not.
+- Paths and the manifest are data. `verify` and `detect` execute an installed wrapper only after integrity passes; a failed check means nothing was run.
+- Inputs are read-only: policy dir (`POLICY_DIR` or `--policy-dir`) and omp config (`OMP_CONFIG` or `--omp-config`). Rehearse with `tests/fixtures/policy` and `tests/fixtures/omp.yml`; use the owner's real policy only when the owner asked.
+- Exit codes: 0 ok, 1 verify or `--require` failed, 2 refused (unsafe target, conflict, invalid manifest), 3 missing prerequisite, 4 partial uninstall, 5 install interrupted (a pending record may remain; the JSON `recovery` text is legacy wording, do not rely on it: the supported recovery is `uninstall`, then `install` again), 64 usage. Output is JSON on stdout.
+- "Installed" is not "working", and a green `verify` is not "routing works": `pick` also needs conductor.py, `orca` and `omp`. Report the level `detect` returns per component (`available` < `configured` < `usable` < `proven`) and never a higher one. Only `orca` can reach `proven`, and only through a succeeded dispatch in this worktree.
+- Routing is real only when `routing.mode` is `real` (or `attested-override` after you vouched with `--trust-override`) and `routing.ready` is true. `routing.mode` `rehearsal` means a toolkit fixture or an unvouched `CONDUCTOR`/`ORCA`/`OMP` override was used: say "rehearsal", never "routing works". Rehearse only with `--rehearsal`.
+- If `install` or an update is interrupted or `verify` fails, run `uninstall`, then `install` again. If `uninstall` exits 4, `kept` is a report, not a deletion list: read `kept[].reason`, back up or remove only the single conflicting file or link, never delete a listed directory (`.conductor-orca`, `.omp`, `.omp/rules`), user files, `state/` or data, then rerun `uninstall`, `install`, `verify`. Moving or replacing the toolkit checkout needs `uninstall` from the ORIGINAL checkout before it moves, then `install` from the new one; after it has moved with rules enabled, `verify` and `uninstall` exit 2 and the only proven recoveries are restoring the original checkout path and running `uninstall` from it, or reinstalling into a fresh target; removing links by hand does not make the installer usable (see docs/install.md). In-place repair is not supported.
+- Never push, merge, run `git config --local`, or add co-author trailers. `bin/alias-guard` and `rules/ttsr/` exist for that.

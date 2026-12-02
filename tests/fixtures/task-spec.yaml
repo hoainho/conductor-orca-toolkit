@@ -1,0 +1,19 @@
+schema_version: 1
+task: add the fixture gate
+profile: personal
+repo: conductor-orca
+role: implement
+budget:
+  max_cost_usd: 2
+  max_time: 30m
+files_in_scope:
+  - conductor_orca/example.py
+  - tests/test_example.py
+criteria:
+  - id: C1
+    text: unit behavior is proved red then green
+    level: unit
+    test: python3 -m unittest tests.test_example
+context_pack: fixture
+rules:
+  - test first

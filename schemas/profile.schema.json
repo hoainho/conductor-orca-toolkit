@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/profile/1",
+  "title": "Company profile (policy/profiles/<name>.json)",
+  "type": "object",
+  "required": ["schema_version", "company", "bot", "repos", "providers_allowed", "status", "workspace_root", "nano_brain_tags"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "company": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "bot": {"type": "string", "minLength": 1},
+    "status": {"enum": ["active", "needs_owner"]},
+    "workspace_root": {"type": "string", "minLength": 1},
+    "providers_allowed": {"type": ["array", "null"], "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "roles_needed": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "nano_brain_tags": {"type": "array", "items": {"type": "string"}},
+    "nano_brain_workspace": {"type": "string"},
+    "nano_brain_default_workspace": {"type": "string"},
+    "high_risk_extra": {"type": "array", "items": {"type": "string"}},
+    "repos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "orca_repo", "tests", "nano_brain_workspace"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "orca_repo": {"type": "string", "pattern": "^id:"},
+          "github": {"type": "string"},
+          "tests": {"type": "object"},
+          "nano_brain_workspace": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

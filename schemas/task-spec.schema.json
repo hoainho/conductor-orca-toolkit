@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/task-spec/1",
+  "title": "Task spec: bot -> worker contract (YAML)",
+  "type": "object",
+  "required": ["schema_version", "task", "profile", "repo", "role", "budget", "files_in_scope", "criteria", "context_pack", "rules"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "task": {"type": "string", "minLength": 1},
+    "profile": {"type": "string", "minLength": 1},
+    "repo": {"type": "string", "minLength": 1},
+    "role": {"enum": ["plan", "implement", "debug", "research", "mechanical", "verify", "review", "security", "chore"]},
+    "budget": {
+      "type": "object",
+      "required": ["max_cost_usd", "max_time"],
+      "properties": {
+        "max_cost_usd": {"type": "number", "minimum": 0},
+        "max_time": {"type": "string", "pattern": "^[0-9]+[smh]$"}
+      }
+    },
+    "files_in_scope": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "level", "test"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"},
+          "text": {"type": "string", "minLength": 1},
+          "level": {"enum": ["unit", "integration", "e2e", "visual"]},
+          "test": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "context_pack": {"type": "string"},
+    "rules": {"type": ["string", "array"], "items": {"type": "string"}}
+  }
+}

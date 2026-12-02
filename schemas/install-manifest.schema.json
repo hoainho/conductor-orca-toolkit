@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "conductor-orca/install-manifest/1",
+  "title": "Project-local install manifest (<target>/.conductor-orca/manifest.json, written by bin/conductor-install)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "status",
+    "toolkit",
+    "target",
+    "inputs",
+    "options",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "complete"
+      ]
+    },
+    "toolkit": {
+      "$ref": "#/definitions/toolkit"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "inputs": {
+      "$ref": "#/definitions/inputs"
+    },
+    "options": {
+      "$ref": "#/definitions/options"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/entry"
+      }
+    },
+    "next": {
+      "type": "object",
+      "description": "Present only while status is pending: the full state an interrupted install was moving to. Ownership of a path is recognised by its hash in either entries or next.entries.",
+      "required": [
+        "toolkit",
+        "inputs",
+        "options",
+        "entries"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "toolkit": {
+          "$ref": "#/definitions/toolkit"
+        },
+        "inputs": {
+          "$ref": "#/definitions/inputs"
+        },
+        "options": {
+          "$ref": "#/definitions/options"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/entry"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "toolkit": {
+      "type": "object",
+      "required": [
+        "root",
+        "commit",
+        "dirty"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "root": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40,64}$"
+        },
+        "dirty": {
+          "type": "boolean"
+        }
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "required": [
+        "policy_dir",
+        "omp_config"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "policy_dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "omp_config": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "required": [
+        "with_omp_rules"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "with_omp_rules": {
+          "type": "boolean"
+        }
+      }
+    },
+    "entry": {
+      "description": "Every descriptor carries what is needed to prove ownership: files a sha256, symlinks a target. The manifest is a record, not an authority: the path must fall in the fixed namespace derived from the toolkit by conductor_orca/install.py, and uninstall removes a path only if its current content is exactly what this toolkit would write (rule links: exact target under this toolkit's rules/ttsr). `.omp` and `.omp/rules` are never removed.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "path",
+            "kind",
+            "created"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "dir"
+            },
+            "created": {
+              "type": "boolean"
+            },
+            "identity": {
+              "type": "string",
+              "pattern": "^[0-9]+:[0-9]+$",
+              "description": "Informational device:inode written by pre-release toolkit versions. Never read as proof of ownership; absent from new manifests."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "path",
+            "kind",
+            "sha256",
+            "created"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "file"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "created": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "path",
+            "kind",
+            "target",
+            "created"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "const": "symlink"
+            },
+            "target": {
+              "type": "string",
+              "minLength": 1
+            },
+            "created": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

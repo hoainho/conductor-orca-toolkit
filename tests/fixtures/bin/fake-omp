@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+import json
+
+print(json.dumps({"reports": [
+    {"provider": "devin", "metadata": {"allowed": True},
+     "limits": [{"amount": {"remainingFraction": 0.5}, "window": {"resetsAt": 3000}}]},
+    {"provider": "openai-codex", "metadata": {"allowed": True},
+     "limits": [{"amount": {"remainingFraction": 0.8}, "window": {"resetsAt": 2500}}]},
+    {"provider": "anthropic", "metadata": {"allowed": True},
+     "limits": [{"amount": {"remainingFraction": 0.8}, "window": {"resetsAt": 2000}}]},
+    {"provider": "minimax-code", "metadata": {"allowed": True},
+     "limits": [{"amount": {"remainingFraction": 1.0}, "window": {"resetsAt": 4000}}]}
+]}))

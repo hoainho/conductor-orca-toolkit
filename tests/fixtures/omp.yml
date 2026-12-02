@@ -1,0 +1,13 @@
+modelRoles:
+  implement: devin/claude-sonnet-5-5:high
+  verify: openai-codex/gpt-6.1-sol:high
+  review: openai-codex/gpt-6-astra:high
+  chore: minimax-code/MiniMax-M3.1-Flash:high
+retry:
+  fallbackChains:
+    devin/*:
+      - openai-codex/gpt-6.1-sol:high
+      - anthropic/claude-sonnet-5-5:high
+    openai-codex/*:
+      - devin/gpt-6-2-sol:high
+      - anthropic/claude-sonnet-5-5:high

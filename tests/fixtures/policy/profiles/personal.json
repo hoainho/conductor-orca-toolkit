@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "company": "personal",
+  "bot": "Demo",
+  "repos": [],
+  "providers_allowed": ["openai-codex", "devin", "anthropic", "minimax-code"],
+  "roles_needed": ["implement", "verify", "review", "chore"],
+  "status": "active",
+  "workspace_root": "/tmp/personal",
+  "nano_brain_tags": ["company:personal"]
+}

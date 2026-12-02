@@ -1,0 +1,4 @@
+# Run-only omp overlay: point the `judge` role at TypeSafe Jev so ttsr.judge=auto judges question rules.
+# Use with: omp --config <this file> ...   (does not touch ~/.omp/agent/config.yml)
+modelRoles:
+  judge: "typesafe/jev-latest"
