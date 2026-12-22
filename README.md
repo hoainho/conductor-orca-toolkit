@@ -108,7 +108,7 @@ export CONDUCTOR="$F/bin/fake-conductor" ORCA="$F/bin/fake-orca" OMP="$F/bin/fak
 
 expect_exit 0 "policy is valid" bin/policy-check --json
 expect_exit 0 "implementer selected" bin/pick personal implement
-expect_exit 0 "reviewer selected, different vendor" bin/pick personal review --against anthropic/claude-sonnet-5-5
+expect_exit 0 "reviewer selected, different vendor" bin/pick personal review --against anthropic/claude-sonnet-5-6
 expect_exit 2 "review refused without --against" bin/pick personal review
 expect_exit 0 "worker report accepted" bin/report-check "$F/worker-report.json" "$F/task-spec.yaml"
 
@@ -345,7 +345,7 @@ rules:
 - **You see:** a selector and the reasons:
 
   ```text
-  anthropic/claude-sonnet-5-5:high
+  anthropic/claude-sonnet-5-6:high
   - role implement resolved from omp modelRoles and fallbacks
   - selected anthropic with remaining=0.800 reset=2000.0; running=0/4, provider=0/2
   ```
@@ -452,7 +452,7 @@ PASS: in-scope change accepted, out-of-scope change refused
 ### 6. Fix and review, versus acceptance
 
 - **Fix loop:** a failing `report-check` goes back to the **same** worker in the **same** worktree with the exact error codes. The worker adds a new commit and a new report; you re-run `report-check` with the **same** `BASE_SHA`, on a clean worktree at the new `HEAD_SHA`. Do not hand the fix to a second writer on that worktree.
-- **Independent review (repo-runnable):** `bin/pick personal review --against anthropic/claude-sonnet-5-5` (the model that actually implemented) returns a model of a different vendor:
+- **Independent review (repo-runnable):** `bin/pick personal review --against anthropic/claude-sonnet-5-6` (the model that actually implemented) returns a model of a different vendor:
 
   ```text
   openai-codex/gpt-6-astra:high

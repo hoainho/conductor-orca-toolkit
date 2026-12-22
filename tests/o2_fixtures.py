@@ -20,8 +20,8 @@ PROVIDERS = {
         "verify_vs_implement": "different_vendor",
         "review_selectors": [
             "openai-codex/gpt-6-astra:high",
-            "devin/claude-sonnet-5-5:high",
-            "anthropic/claude-sonnet-5-5:high",
+            "devin/claude-sonnet-5-6:high",
+            "anthropic/claude-sonnet-5-6:high",
         ],
     },
     "limits": {"max_workers_total": 4, "max_workers_per_provider": 2},
@@ -56,7 +56,7 @@ PROFILE = {
 
 OMP_CONFIG = {
     "modelRoles": {
-        "implement": "devin/claude-sonnet-5-5:high",
+        "implement": "devin/claude-sonnet-5-6:high",
         "verify": "openai-codex/gpt-6.1-sol:high",
         "review": "openai-codex/gpt-6-astra:high",
         "chore": "minimax-code/MiniMax-M3.1-Flash:high",
@@ -65,11 +65,11 @@ OMP_CONFIG = {
         "fallbackChains": {
             "devin/*": [
                 "openai-codex/gpt-6.1-sol:high",
-                "anthropic/claude-sonnet-5-5:high",
+                "anthropic/claude-sonnet-5-6:high",
             ],
             "openai-codex/*": [
                 "devin/gpt-6-2-sol:high",
-                "anthropic/claude-sonnet-5-5:high",
+                "anthropic/claude-sonnet-5-6:high",
             ],
         }
     },

@@ -18,7 +18,7 @@ class PickTest(unittest.TestCase):
     def test_prefers_more_remaining_quota_then_earlier_reset(self):
         got = self.choose(quota=usage(("devin", .4, 1000), ("openai-codex", .8, 3000),
                                       ("anthropic", .8, 2000)))
-        self.assertEqual(got["selector"], "anthropic/claude-sonnet-5-5:high")
+        self.assertEqual(got["selector"], "anthropic/claude-sonnet-5-6:high")
         self.assertIn("remaining=0.800", got["reasons"][-1])
 
     def test_independence_is_model_vendor_not_access_provider(self):
@@ -36,7 +36,7 @@ class PickTest(unittest.TestCase):
 
     def test_actual_implementer_model_must_be_one_recognized_selector(self):
         for against in ("devin", "devin/not-a-real-model:high",
-                        "devin/gpt-6-2-sol:high,anthropic/claude-sonnet-5-5:high"):
+                        "devin/gpt-6-2-sol:high,anthropic/claude-sonnet-5-6:high"):
             with self.subTest(against=against), self.assertRaisesRegex(
                     picker.NoChoiceError, "recognized actual implementer model"):
                 self.choose(role="review", against=against)
@@ -82,7 +82,7 @@ class ZeroLimitsTest(unittest.TestCase):
         got = self.choose(providers=self.with_limits(max_workers_total=0, max_workers_per_provider=0), workers=busy,
                           conductor_running=[{"provider": "devin"}] * 3,
                           quota=usage(("devin", .9, 1000), ("openai-codex", .5, 3000), ("anthropic", .5, 2000)))
-        self.assertEqual(got["selector"], "devin/claude-sonnet-5-5:high")  # 12 busy devin workers, still chosen
+        self.assertEqual(got["selector"], "devin/claude-sonnet-5-6:high")  # 12 busy devin workers, still chosen
 
     def test_a_missing_cap_keeps_reading_as_unlimited(self):
         got = self.choose(providers=self.with_limits(), workers=[{"status": "running", "provider": "devin"}] * 9)

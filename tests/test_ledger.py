@@ -10,7 +10,7 @@ from tests.o2_fixtures import OMP_CONFIG
 
 RECORD = {
     "ts": "2026-11-23T12:00:00Z", "company": "personal", "item": "1", "dispatch": "d1",
-    "role": "implement", "model_requested": "@implement", "model_actual": "devin/claude-sonnet-5-5:high",
+    "role": "implement", "model_requested": "@implement", "model_actual": "devin/claude-sonnet-5-6:high",
     "provider": "devin", "attempt": 1, "outcome": "accepted",
 }
 
