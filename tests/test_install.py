@@ -386,7 +386,7 @@ class ClaimsTest(Base):
         self.assertTrue(out["routing"]["rehearsal_passed"])
         self.assertIn("routing:installed-pick", {c["name"] for c in out["checks"]})
         r = self.gate("pick", "personal", "implement", "--json", **FAKE_DEPS)
-        self.assertEqual(json.loads(r.stdout)["selector"], "anthropic/claude-sonnet-5-5:high", r.stderr)
+        self.assertEqual(json.loads(r.stdout)["selector"], "anthropic/claude-sonnet-5-6:high", r.stderr)
 
     def test_detect_levels_follow_evidence_and_require_gates_exit(self):
         code, out = self.cli("detect", "--target", self.proj)

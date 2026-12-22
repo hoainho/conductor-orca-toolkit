@@ -5,7 +5,7 @@
   "dispatch": "fixture-dispatch",
   "role": "implement",
   "model_requested": "@implement",
-  "model_actual": "devin/claude-sonnet-5-5:high",
+  "model_actual": "devin/claude-sonnet-5-6:high",
   "provider": "devin",
   "attempt": 1,
   "outcome": "accepted"

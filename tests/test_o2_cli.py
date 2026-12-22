@@ -31,7 +31,7 @@ class O2CliTest(unittest.TestCase):
                    OMP=os.path.join(FIXTURES, "bin", "fake-omp"))
         result = self.run_tool("pick", "personal", "implement", "--json", env=env)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
-        self.assertEqual(json.loads(result.stdout)["selector"], "anthropic/claude-sonnet-5-5:high")
+        self.assertEqual(json.loads(result.stdout)["selector"], "anthropic/claude-sonnet-5-6:high")
 
     def test_pick_cli_rejects_missing_or_unrecognized_actual_implementer(self):
         for extra in ([], ["--against", "devin"]):
